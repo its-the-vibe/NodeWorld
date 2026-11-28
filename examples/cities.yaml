@@ -1,0 +1,37 @@
+simulation:
+  cycle_days: 30
+  days_per_sec: 2
+nodes:
+  - {id: new-york, label: New York, kind: city, level: 120, meta: {lat: 40.7128, lon: -74.0060}}
+  - {id: london, label: London, kind: city, level: 100, meta: {lat: 51.5072, lon: -0.1276}}
+  - {id: cairo, label: Cairo, kind: city, level: 80, meta: {lat: 30.0444, lon: 31.2357}}
+  - {id: mumbai, label: Mumbai, kind: city, level: 90, meta: {lat: 19.0760, lon: 72.8777}}
+  - {id: singapore, label: Singapore, kind: city, level: 110, meta: {lat: 1.3521, lon: 103.8198}}
+  - {id: tokyo, label: Tokyo, kind: city, level: 130, meta: {lat: 35.6762, lon: 139.6503}}
+  - {id: sydney, label: Sydney, kind: city, level: 70, meta: {lat: -33.8688, lon: 151.2093}}
+  - {id: sao-paulo, label: São Paulo, kind: city, level: 85, meta: {lat: -23.5505, lon: -46.6333}}
+links:
+  - {from: new-york, to: london, magnitude: 10, schedule_day: 1}
+  - {from: london, to: cairo, magnitude: 10, schedule_day: 2}
+  - {from: cairo, to: mumbai, magnitude: 10, schedule_day: 3}
+  - {from: mumbai, to: singapore, magnitude: 10, schedule_day: 4}
+  - {from: singapore, to: tokyo, magnitude: 10, schedule_day: 5}
+  - {from: tokyo, to: sydney, magnitude: 10, schedule_day: 6}
+  - {from: sydney, to: sao-paulo, magnitude: 10, schedule_day: 7}
+  - {from: sao-paulo, to: new-york, magnitude: 10, schedule_day: 8}
+  - {from: new-york, to: london, magnitude: 10, schedule_day: 11}
+  - {from: london, to: cairo, magnitude: 10, schedule_day: 12}
+  - {from: cairo, to: mumbai, magnitude: 10, schedule_day: 13}
+  - {from: mumbai, to: singapore, magnitude: 10, schedule_day: 14}
+  - {from: singapore, to: tokyo, magnitude: 10, schedule_day: 15}
+  - {from: tokyo, to: sydney, magnitude: 10, schedule_day: 16}
+  - {from: sydney, to: sao-paulo, magnitude: 10, schedule_day: 17}
+  - {from: sao-paulo, to: new-york, magnitude: 10, schedule_day: 18}
+  - {from: new-york, to: london, magnitude: 10, schedule_day: 21}
+  - {from: london, to: cairo, magnitude: 10, schedule_day: 22}
+  - {from: cairo, to: mumbai, magnitude: 10, schedule_day: 23}
+  - {from: mumbai, to: singapore, magnitude: 10, schedule_day: 24}
+  - {from: singapore, to: tokyo, magnitude: 10, schedule_day: 25}
+  - {from: tokyo, to: sydney, magnitude: 10, schedule_day: 26}
+  - {from: sydney, to: sao-paulo, magnitude: 10, schedule_day: 27}
+  - {from: sao-paulo, to: new-york, magnitude: 10, schedule_day: 28}

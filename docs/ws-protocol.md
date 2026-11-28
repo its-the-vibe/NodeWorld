@@ -193,12 +193,12 @@ between the two streams.
 
 ## Layout and frontend considerations
 
-There are no dedicated or guaranteed layout, coordinate, geometry, projection,
-or link metadata fields. Node `meta` is optional and its contents have no
-enforced spatial schema; the sample configuration uses `{"x":0,"y":0}` for
-one node, but other nodes may omit it. A frontend must provide a fallback layout
-for an abstract graph, 2D map, or 3D globe. Agree on coordinate names, types,
-units, coordinate system, and any link geometry before relying on metadata.
+Node `meta` is optional and the simulator does not enforce a spatial schema.
+The globe frontend uses numeric `meta.lat` and `meta.lon` in decimal degrees
+(latitude -90 to 90, longitude -180 to 180). Nodes without valid coordinates
+remain in simulation and client state but are not drawn; routes are drawn only
+when both endpoints have valid coordinates. The generic sample does not need
+coordinates; `examples/cities.yaml` provides a geographic example.
 
 There is no protocol version, request ID, explicit command acknowledgement,
 status-change event, or snapshot-request command. A client cannot infer
