@@ -45,7 +45,8 @@ loopback and reverse proxies `/ws` to the Go server at localhost:8080, preservin
 the server's same-origin check. Keep both servers local only: the Go server has
 no authentication. Use a single control surface:
 clients share the simulation, but play/pause and speed status changes are not
-synchronized across clients.
+synchronized across clients. As with other JavaScript clients of the protocol,
+integer levels and amounts beyond JavaScript's safe integer range may be rounded.
 
 ## Docker
 

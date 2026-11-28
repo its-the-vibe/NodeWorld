@@ -48,10 +48,13 @@ function connect() {
     }
     snapshot = updateSnapshot(snapshot, event);
     if (!snapshot) return;
-    if (event.type === 'snapshot' || event.type === 'flow_event') {
+    if (event.type === 'snapshot') {
       globe.setGraph(snapshot.nodes, snapshot.links);
     }
-    if (event.type === 'flow_event') globe.addFlight(event);
+    if (event.type === 'flow_event') {
+      globe.updateLevels(event);
+      globe.addFlight(event);
+    }
     byId('day').textContent = `Day ${snapshot.sim_day} / ${snapshot.cycle_days}`;
   };
   socket.onclose = () => {

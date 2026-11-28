@@ -1,6 +1,5 @@
 const RAD = Math.PI / 180;
 const FLIGHT_DURATION = 2200;
-const MAX_FLIGHTS = 250;
 
 /** Coordinates are deliberately not coerced: missing metadata is not (0, 0). */
 export function validCoordinates(meta) {
@@ -197,7 +196,6 @@ export function createGlobe(canvas, tooltip) {
       for (const route of routes) drawArc(route, "rgba(102, 210, 240, 0.42)");
       for (const flight of flights) {
         const t = Math.max(0, Math.min(1, (time - flight.start) / FLIGHT_DURATION));
-        drawArc(flight.arc, "rgba(255, 195, 102, 0.32)", 0.18);
         const p = screen(arcPoint(flight.from, flight.to, t), 0.18 * Math.sin(Math.PI * t));
         if (p.visible) {
           ctx.beginPath();
@@ -285,13 +283,20 @@ export function createGlobe(canvas, tooltip) {
       }
       updateHover();
     },
+    updateLevels(event) {
+      if (destroyed) return;
+      const source = nodes.get(event.from);
+      const target = nodes.get(event.to);
+      if (source) source.level = event.source_level;
+      if (target) target.level = event.target_level;
+      updateHover();
+    },
     addFlight(event) {
       if (destroyed) return;
       const from = nodes.get(event.from);
       const to = nodes.get(event.to);
       if (!from || !to) return;
-      flights.push({ from: from.vector, to: to.vector, arc: makeArc(from.vector, to.vector), amount: event.amount, start: win.performance.now() });
-      if (flights.length > MAX_FLIGHTS) flights.shift();
+      flights.push({ from: from.vector, to: to.vector, amount: event.amount, start: win.performance.now() });
     },
     clearFlights() {
       flights = [];

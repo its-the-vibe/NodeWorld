@@ -107,6 +107,11 @@ test("graph updates retain flights, clearFlights resets them, and invalid nodes 
   f.tick(200);
   assert.deepEqual(f.text, []);
   globe.setGraph(nodes, links);
+  for (let i = 0; i < 251; i++) globe.addFlight({ from: "a", to: "b", amount: i });
+  f.tick(210);
+  assert.equal(f.text.length, 251);
+  globe.clearFlights();
+  globe.setGraph(nodes, links);
   globe.addFlight({ from: "a", to: "b", amount: 4 });
   f.tick(2500);
   assert.deepEqual(f.text, []);
@@ -132,6 +137,10 @@ test("hover uses textContent, updates levels, and drag and wheel are interactive
   assert.equal(f.tooltip.textContent, "<img src=x> · source · Level: 1");
   globe.setGraph([{ ...node, level: 7 }], []);
   assert.match(f.tooltip.textContent, /Level: 7/);
+  globe.updateLevels({ from: "a", to: "a", source_level: 5, target_level: 7 });
+  assert.match(f.tooltip.textContent, /Level: 7/);
+  globe.updateLevels({ from: "a", to: "missing", source_level: 3, target_level: 4 });
+  assert.match(f.tooltip.textContent, /Level: 3/);
   f.listeners.get("pointerdown")({ button: 0, clientX: x, clientY: y, pointerId: 1 });
   f.listeners.get("pointermove")({ clientX: x + 120, clientY: y, pointerId: 1 });
   f.listeners.get("pointerup")({ pointerId: 1 });
