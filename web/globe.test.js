@@ -1,0 +1,156 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { arcPoint, coordinatesToVector, createGlobe, projectVector, validCoordinates } from "./globe.js";
+
+test("coordinates must be finite numbers within geographic bounds", () => {
+  for (const meta of [{ lat: 0, lon: 0 }, { lat: -90, lon: 180 }, { lat: 90, lon: -180 }]) {
+    assert.equal(validCoordinates(meta), true);
+  }
+  for (const meta of [null, {}, { lat: "0", lon: 0 }, { lat: 0, lon: null },
+    { lat: NaN, lon: 0 }, { lat: 0, lon: Infinity }, { lat: 90.01, lon: 0 },
+    { lat: 0, lon: -180.01 }]) {
+    assert.equal(validCoordinates(meta), false);
+  }
+});
+
+test("projection and great-circle interpolation are stable at difficult endpoints", () => {
+  const front = coordinatesToVector(0, 0);
+  const back = coordinatesToVector(0, 180);
+  assert.ok(projectVector(front, 0, 0).z > 0.999);
+  assert.ok(projectVector(back, 0, 0).z < -0.999);
+  assert.ok(projectVector(front, Math.PI, 0).z < -0.999);
+  for (const end of [front, back, coordinatesToVector(45, 80)]) {
+    for (const t of [0, 0.5, 1]) {
+      const p = arcPoint(front, end, t);
+      assert.ok(p.every(Number.isFinite));
+      assert.ok(Math.abs(Math.hypot(...p) - 1) < 1e-10);
+      if (t === 1) assert.ok(Math.hypot(...p.map((v, i) => v - end[i])) < 1e-8);
+    }
+  }
+});
+
+function fixture() {
+  let now = 0;
+  let nextFrame = 0;
+  const frames = new Map();
+  const listeners = new Map();
+  const windowListeners = new Map();
+  const text = [];
+  const circles = [];
+  let disconnects = 0;
+  const ctx = {
+    setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    createRadialGradient() { return { addColorStop() {} }; },
+    arc(x, y, radius) { circles.push({ x, y, radius }); },
+    fillText(value) { text.push(value); },
+  };
+  const win = {
+    devicePixelRatio: 2,
+    performance: { now: () => now },
+    requestAnimationFrame(fn) { const id = ++nextFrame; frames.set(id, fn); return id; },
+    cancelAnimationFrame(id) { frames.delete(id); },
+    addEventListener(type, fn) { windowListeners.set(type, fn); },
+    removeEventListener(type) { windowListeners.delete(type); },
+    ResizeObserver: class {
+      observe() {}
+      disconnect() { disconnects++; }
+    },
+  };
+  const canvas = {
+    ownerDocument: { defaultView: win },
+    style: { touchAction: "pan-y" },
+    width: 0, height: 0,
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ left: 10, top: 20, width: 400, height: 400 }),
+    addEventListener(type, fn) { listeners.set(type, fn); },
+    removeEventListener(type) { listeners.delete(type); },
+  };
+  const tooltip = { style: {}, textContent: "" };
+  return {
+    canvas, tooltip, listeners, windowListeners, text, circles, frames,
+    disconnects: () => disconnects,
+    tick(time) {
+      now = time;
+      text.length = 0;
+      circles.length = 0;
+      const [id, fn] = frames.entries().next().value;
+      frames.delete(id);
+      fn(time);
+    },
+  };
+}
+
+test("graph updates retain flights, clearFlights resets them, and invalid nodes never draw", () => {
+  const f = fixture();
+  const globe = createGlobe(f.canvas, f.tooltip);
+  const nodes = [
+    { id: "a", label: "A", kind: "source", level: 1, meta: { lat: 0, lon: 0 } },
+    { id: "b", label: "B", kind: "sink", level: 2, meta: { lat: 0, lon: 20 } },
+    { id: "bad", meta: { lat: "0", lon: 0 } },
+    { id: "back", meta: { lat: 0, lon: 180 } },
+  ];
+  const links = [{ from: "a", to: "b" }, { from: "a", to: "bad" }];
+  globe.setGraph(nodes, links);
+  assert.equal(f.canvas.width, 800);
+  assert.equal(f.canvas.height, 800);
+  globe.addFlight({ from: "a", to: "bad", amount: 99 });
+  globe.addFlight({ from: "a", to: "b", amount: 0 });
+  globe.setGraph(nodes.map(node => ({ ...node, level: 9 })), links);
+  f.tick(100);
+  assert.deepEqual(f.text, ["0"]);
+  // One globe, one flight marker, and two front-facing city markers.
+  assert.equal(f.circles.length, 4);
+  globe.setGraph([], []);
+  f.tick(150);
+  assert.deepEqual(f.text, ["0"]);
+  globe.clearFlights();
+  f.tick(200);
+  assert.deepEqual(f.text, []);
+  globe.setGraph(nodes, links);
+  for (let i = 0; i < 251; i++) globe.addFlight({ from: "a", to: "b", amount: i });
+  f.tick(210);
+  assert.equal(f.text.length, 251);
+  globe.clearFlights();
+  globe.setGraph(nodes, links);
+  globe.addFlight({ from: "a", to: "b", amount: 4 });
+  f.tick(2500);
+  assert.deepEqual(f.text, []);
+  globe.destroy();
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.listeners.size, 0);
+  assert.equal(f.windowListeners.size, 0);
+  assert.equal(f.disconnects(), 1);
+  assert.equal(f.canvas.style.touchAction, "pan-y");
+  globe.destroy();
+});
+
+test("hover uses textContent, updates levels, and drag and wheel are interactive", () => {
+  const f = fixture();
+  const globe = createGlobe(f.canvas, f.tooltip);
+  const node = { id: "a", label: "<img src=x>", kind: "source", level: 1, meta: { lat: 0, lon: 0 } };
+  globe.setGraph([node], []);
+  // The initial tilt puts the origin above the center.
+  const x = 210;
+  const y = 220 - 168 * Math.sin(20 * Math.PI / 180);
+  f.listeners.get("pointermove")({ clientX: x, clientY: y, pointerId: 1 });
+  assert.equal(f.tooltip.style.display, "block");
+  assert.equal(f.tooltip.textContent, "<img src=x> · source · Level: 1");
+  globe.setGraph([{ ...node, level: 7 }], []);
+  assert.match(f.tooltip.textContent, /Level: 7/);
+  globe.updateLevels({ from: "a", to: "a", source_level: 5, target_level: 7 });
+  assert.match(f.tooltip.textContent, /Level: 7/);
+  globe.updateLevels({ from: "a", to: "missing", source_level: 3, target_level: 4 });
+  assert.match(f.tooltip.textContent, /Level: 3/);
+  f.listeners.get("pointerdown")({ button: 0, clientX: x, clientY: y, pointerId: 1 });
+  f.listeners.get("pointermove")({ clientX: x + 120, clientY: y, pointerId: 1 });
+  f.listeners.get("pointerup")({ pointerId: 1 });
+  assert.equal(f.tooltip.style.display, "none");
+  let prevented = false;
+  f.listeners.get("wheel")({ deltaY: -100, preventDefault() { prevented = true; } });
+  f.tick(100);
+  assert.equal(prevented, true);
+  assert.ok(f.circles[0].radius > 168);
+  f.listeners.get("pointerleave")();
+  assert.equal(f.tooltip.style.display, "none");
+  globe.destroy();
+});

@@ -14,6 +14,40 @@ go run . --config examples/sample.yaml --ws localhost:8080 --serve
 
 The default config is `examples/sample.yaml`. The synthetic sample shows the YAML schema: nodes have unique IDs, optional labels, kinds and generic `meta`, and an initial integer `level`; links have existing `from` and `to` IDs, nonnegative integer `magnitude`, and `schedule_day` in the range 1 through `cycle_days`. The simulation defaults to a 30-day cycle and one day per second. Speeds must be between 0.001 and 1000 days per second. Use a `*.local.yaml` file for private configuration; these files are ignored by Git.
 
+## City frontend example
+
+`examples/cities.yaml` models an illustrative flow of units around eight cities
+worldwide. Each city's initial `level` is its starting inventory, not real-world
+data. The same routes run three times per 30-day cycle; the cycle then repeats.
+The globe uses numeric `meta.lat` (-90 to 90) and `meta.lon` (-180 to 180)
+coordinates in decimal degrees (latitude north and longitude east are
+positive). Nodes with missing, non-numeric or out-of-range coordinates remain
+in the simulation and client state, but are not drawn; routes require both
+endpoints to have valid coordinates. The simulator does not validate these
+conventions and `meta` remains generic JSON-compatible metadata.
+
+With the frontend available in `web/`, start the local server from the repository
+root:
+
+```sh
+go run . --config examples/cities.yaml --ws localhost:8080 --serve
+```
+
+In a second terminal:
+
+```sh
+cd web && npm install && npm run dev
+```
+
+Open http://localhost:5173. Requires Node.js 20.19+ or 22.12+; run
+`npm test` and `npm run build` in `web/` to verify the frontend. Vite binds to
+loopback and reverse proxies `/ws` to the Go server at localhost:8080, preserving
+the server's same-origin check. Keep both servers local only: the Go server has
+no authentication. Use a single control surface:
+clients share the simulation, but play/pause and speed status changes are not
+synchronized across clients. As with other JavaScript clients of the protocol,
+integer levels and amounts beyond JavaScript's safe integer range may be rounded.
+
 ## Docker
 
 Build the image and run the sample interactively or headlessly:
