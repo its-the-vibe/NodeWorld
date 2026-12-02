@@ -48,6 +48,15 @@ clients share the simulation, but play/pause and speed status changes are not
 synchronized across clients. As with other JavaScript clients of the protocol,
 integer levels and amounts beyond JavaScript's safe integer range may be rounded.
 
+## WebSocket origin allowlist
+
+By default the WebSocket server only accepts same-origin connections. To allow
+other origins, copy `config.example.yaml` to `config.yaml` (git-ignored) and list
+them under `websocket.allowed_origins`; use `--origins path` for another file.
+Origins must be exact `scheme://host[:port]` values (no wildcards or paths).
+Requests from other origins are rejected with 403. A missing file or empty list
+keeps the same-origin default.
+
 ## Docker
 
 Build the image and run the sample interactively or headlessly:

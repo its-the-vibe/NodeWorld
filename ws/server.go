@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,11 +28,22 @@ type Server struct {
 	handler     http.Handler
 }
 
-func New(s *sim.Simulation) *Server {
+// New creates a WebSocket server. Only same-origin connections are accepted
+// unless the request Origin exactly matches one of allowedOrigins.
+func New(s *sim.Simulation, allowedOrigins ...string) *Server {
+	allowed := make(map[string]bool)
+	for _, o := range allowedOrigins {
+		allowed[strings.ToLower(o)] = true
+	}
 	server := &Server{connections: make(map[*websocket.Conn]bool)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
-		conn, err := websocket.Accept(w, r, nil)
+		var opts *websocket.AcceptOptions
+		if origin := r.Header.Get("Origin"); origin != "" && allowed[strings.ToLower(origin)] {
+			// Origin already validated against the allowlist.
+			opts = &websocket.AcceptOptions{InsecureSkipVerify: true}
+		}
+		conn, err := websocket.Accept(w, r, opts)
 		if err != nil {
 			return
 		}

@@ -32,6 +32,7 @@ go.work.sum
 # env file
 .env
 config.local.yaml
+/config.yaml
 *.local.yaml
 
 # Editor/IDE

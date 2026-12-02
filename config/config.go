@@ -2,9 +2,13 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"math"
+	"net/url"
 	"os"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -107,6 +111,47 @@ func (c Config) Validate() error {
 		}
 		if l.Magnitude < 0 || l.ScheduleDay < 1 || l.ScheduleDay > c.Simulation.CycleDays {
 			return fmt.Errorf("invalid link %q -> %q", l.From, l.To)
+		}
+	}
+	return nil
+}
+
+type WebSocket struct {
+	AllowedOrigins []string `yaml:"allowed_origins"`
+}
+
+// ServerConfig holds server settings loaded from a file separate from the simulation config.
+type ServerConfig struct {
+	WebSocket WebSocket `yaml:"websocket"`
+}
+
+// LoadServer reads server settings. A missing file yields empty settings
+// (same-origin only); an existing but invalid file is an error.
+func LoadServer(path string) (ServerConfig, error) {
+	var c ServerConfig
+	f, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return c, nil
+	}
+	if err != nil {
+		return c, err
+	}
+	defer f.Close()
+	d := yaml.NewDecoder(f)
+	d.KnownFields(true)
+	if err := d.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
+		return c, fmt.Errorf("decode server config: %w", err)
+	}
+	return c, c.Validate()
+}
+
+func (c ServerConfig) Validate() error {
+	for _, o := range c.WebSocket.AllowedOrigins {
+		u, err := url.Parse(o)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+			u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" ||
+			strings.HasSuffix(o, "/") {
+			return fmt.Errorf("invalid allowed origin %q: must look like https://host[:port]", o)
 		}
 	}
 	return nil

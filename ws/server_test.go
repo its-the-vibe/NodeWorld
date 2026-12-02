@@ -2,6 +2,7 @@ package ws
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -134,5 +135,65 @@ func TestLargeStepStreamsAllTicks(t *testing.T) {
 		if err := wsjson.Read(ctx, conn, &event); err != nil || event.Type != "day_tick" || event.SimDay != i%30+1 {
 			t.Fatalf("tick %d: %+v %v", i, event, err)
 		}
+	}
+}
+
+func dialOrigin(t *testing.T, allowed []string, origin string) (*websocket.Conn, int, error) {
+	t.Helper()
+	s, err := sim.New(config.Config{Simulation: config.Settings{CycleDays: 30, DaysPerSec: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	handler := New(s, allowed...)
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	t.Cleanup(handler.Close)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	opts := &websocket.DialOptions{}
+	if origin != "" {
+		opts.HTTPHeader = http.Header{"Origin": {origin}}
+	}
+	conn, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/ws", opts)
+	status := 0
+	if resp != nil {
+		status = resp.StatusCode
+	}
+	if conn != nil {
+		t.Cleanup(func() { conn.CloseNow() })
+	}
+	return conn, status, err
+}
+
+func TestOriginAllowlist(t *testing.T) {
+	allowed := []string{"http://localhost:5173", "https://app.example.com"}
+	tests := []struct {
+		name    string
+		allowed []string
+		origin  string
+		ok      bool
+	}{
+		{"allowed", allowed, "http://localhost:5173", true},
+		{"allowed case-insensitive", allowed, "https://APP.example.com", true},
+		{"rejected", allowed, "https://evil.example.com", false},
+		{"wrong scheme", allowed, "http://app.example.com", false},
+		{"wrong port", allowed, "http://localhost:3000", false},
+		{"malformed", allowed, "not an origin", false},
+		{"null", allowed, "null", false},
+		{"no allowlist", nil, "http://localhost:5173", false},
+		{"empty allowlist", []string{}, "http://localhost:5173", false},
+		{"no origin header", nil, "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, status, err := dialOrigin(t, tt.allowed, tt.origin)
+			if tt.ok && err != nil {
+				t.Fatal(err)
+			}
+			if !tt.ok && (err == nil || status != http.StatusForbidden) {
+				t.Fatalf("expected 403, got %d %v", status, err)
+			}
+		})
 	}
 }
