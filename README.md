@@ -111,6 +111,23 @@ docker run --rm -p 127.0.0.1:8080:8080 nodeworld --ws 0.0.0.0:8080 --serve
 
 The server has no authentication; restrict access to trusted clients and networks.
 
+### Docker Compose
+
+Build the frontend locally, then start the city simulation and VibeServer:
+
+```sh
+cd web && npm install && npm run build && cd ..
+docker compose up --build
+```
+
+Open http://localhost:5173 or http://127.0.0.1:5173. VibeServer serves the
+mounted `web/dist` directory; rebuild the frontend after changing its source.
+Compose mounts `web/compose-config.json` over the build's runtime config and
+uses `examples/compose-server.yaml` to allow those two frontend origins. The
+browser connects directly to the simulator at `127.0.0.1:8080`; both ports are
+published only on host loopback. This setup is for local use, not remote
+clients. Stop it with `docker compose down`.
+
 The simulation starts paused at day 0. Each step advances the day first, then processes the scheduled links in node configuration order and, for each node, link configuration order. After the last day of the cycle, the next day is 1. Transfers can make a level negative. A transfer that would overflow an int64 level is rejected; earlier transfers in the day remain applied, and playback pauses on an overflow. A flow event reports the source level immediately after the debit and the target level immediately after the credit. Headless output is JSON containing the final `snapshot` and ordered `events`. Metadata must be JSON-compatible.
 
 The REPL supports `step [n]`, `play [days_per_sec]`, `pause`, `reset`, `status`, `node <id>` (including outgoing links), `help [command]`, and `quit`. Use `help` to list commands or `help <command>` for details. `step` also works while playing; it does not change the playback state. `reset` restores day 0 and initial node levels, pauses playback, and preserves the current speed. EOF exits the REPL.
