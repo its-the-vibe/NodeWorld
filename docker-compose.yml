@@ -1,0 +1,42 @@
+services:
+  simulator:
+    build: .
+    command: ["--config", "/app/examples/cities.yaml", "--origins", "/app/compose-server.yaml", "--ws", "0.0.0.0:8080", "--serve"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ./examples/cities.yaml
+        target: /app/examples/cities.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./examples/compose-server.yaml
+        target: /app/compose-server.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+
+  web:
+    image: ghcr.io/its-the-vibe/vibeserver:latest
+    environment:
+      DIST_DIR: /app/dist
+    ports:
+      - "127.0.0.1:5173:8080"
+    volumes:
+      - type: bind
+        source: ./web/dist
+        target: /app/dist
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./web/compose-config.json
+        target: /app/dist/config.json
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    depends_on:
+      - simulator
