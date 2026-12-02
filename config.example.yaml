@@ -1,6 +1,8 @@
-# Copy to config.yaml (git-ignored) to allow cross-origin WebSocket clients.
+# Copy to config.yaml (git-ignored) to configure the WebSocket server.
 # When omitted or empty, only same-origin connections are accepted.
 websocket:
+  # Uncomment to enable a listener when --ws is not supplied.
+  # listen_address: "127.0.0.1:8080"
   allowed_origins:
     - "http://localhost:5173"
     - "https://app.example.com"

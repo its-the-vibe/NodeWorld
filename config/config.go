@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/url"
 	"os"
 	"strings"
@@ -117,6 +118,7 @@ func (c Config) Validate() error {
 }
 
 type WebSocket struct {
+	ListenAddress  string   `yaml:"listen_address"`
 	AllowedOrigins []string `yaml:"allowed_origins"`
 }
 
@@ -146,6 +148,12 @@ func LoadServer(path string) (ServerConfig, error) {
 }
 
 func (c ServerConfig) Validate() error {
+	if address := c.WebSocket.ListenAddress; address != "" {
+		_, port, err := net.SplitHostPort(address)
+		if err != nil || port == "" || strings.ContainsAny(address, " \t\r\n") {
+			return fmt.Errorf("invalid websocket.listen_address %q: must be a TCP host:port address", address)
+		}
+	}
 	for _, o := range c.WebSocket.AllowedOrigins {
 		u, err := url.Parse(o)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||

@@ -18,22 +18,26 @@ import (
 	"github.com/its-the-vibe/NodeWorld/ws"
 )
 
+func resolveWebSocketListenAddress(flagAddress, configuredAddress string) string {
+	if flagAddress != "" {
+		return flagAddress
+	}
+	return configuredAddress
+}
+
 func run() error {
 	configPath := flag.String("config", "examples/sample.yaml", "YAML configuration file")
-	originsPath := flag.String("origins", "config.yaml", "YAML server file with websocket.allowed_origins (optional)")
+	originsPath := flag.String("origins", "config.yaml", "YAML server file with websocket settings (optional)")
 	days := flag.Int("days", 0, "run N days headlessly (0 starts the REPL)")
 	output := flag.String("output", "", "write headless JSON output to this file")
 	address := flag.String("ws", "", "WebSocket listen address, e.g. localhost:8080")
-	serve := flag.Bool("serve", false, "run a persistent WebSocket server until interrupted (requires --ws)")
+	serve := flag.Bool("serve", false, "run a persistent WebSocket server until interrupted (requires --ws or websocket.listen_address)")
 	flag.Parse()
 	if *days < 0 {
 		return fmt.Errorf("days must not be negative")
 	}
 	if *output != "" && *days == 0 {
 		return fmt.Errorf("output requires --days")
-	}
-	if *serve && *address == "" {
-		return fmt.Errorf("serve requires --ws")
 	}
 	if *serve && *days != 0 {
 		return fmt.Errorf("serve cannot be combined with --days")
@@ -46,13 +50,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	listenAddress := resolveWebSocketListenAddress(*address, serverCfg.WebSocket.ListenAddress)
+	if *serve && listenAddress == "" {
+		return fmt.Errorf("serve requires --ws or websocket.listen_address")
+	}
 	s, err := sim.New(cfg)
 	if err != nil {
 		return err
 	}
 	defer s.Close()
-	if *address != "" {
-		listener, err := net.Listen("tcp", *address)
+	if listenAddress != "" {
+		listener, err := net.Listen("tcp", listenAddress)
 		if err != nil {
 			return err
 		}
