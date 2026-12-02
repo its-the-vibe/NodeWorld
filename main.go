@@ -20,6 +20,7 @@ import (
 
 func run() error {
 	configPath := flag.String("config", "examples/sample.yaml", "YAML configuration file")
+	originsPath := flag.String("origins", "config.yaml", "YAML server file with websocket.allowed_origins (optional)")
 	days := flag.Int("days", 0, "run N days headlessly (0 starts the REPL)")
 	output := flag.String("output", "", "write headless JSON output to this file")
 	address := flag.String("ws", "", "WebSocket listen address, e.g. localhost:8080")
@@ -41,6 +42,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	serverCfg, err := config.LoadServer(*originsPath)
+	if err != nil {
+		return err
+	}
 	s, err := sim.New(cfg)
 	if err != nil {
 		return err
@@ -51,12 +56,12 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		handler := ws.New(s)
-		server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+		handler := ws.New(s, serverCfg.WebSocket.AllowedOrigins...)
+		httpServer := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 		defer handler.Close()
-		defer server.Close()
+		defer httpServer.Close()
 		go func() {
-			if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
+			if err := httpServer.Serve(listener); err != nil && err != http.ErrServerClosed {
 				fmt.Fprintln(os.Stderr, "WebSocket server:", err)
 			}
 		}()

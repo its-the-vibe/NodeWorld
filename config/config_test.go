@@ -49,3 +49,30 @@ func TestRejectNonJSONMetadata(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadServer(t *testing.T) {
+	dir := t.TempDir()
+	c, err := LoadServer(filepath.Join(dir, "missing.yaml"))
+	if err != nil || len(c.WebSocket.AllowedOrigins) != 0 {
+		t.Fatalf("missing: %+v %v", c, err)
+	}
+	write := func(body string) string {
+		p := filepath.Join(dir, "c.yaml")
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	c, err = LoadServer(write("websocket:\n  allowed_origins:\n    - \"http://localhost:5173\"\n"))
+	if err != nil || len(c.WebSocket.AllowedOrigins) != 1 {
+		t.Fatalf("valid: %+v %v", c, err)
+	}
+	if _, err = LoadServer(write("")); err != nil {
+		t.Fatalf("empty file: %v", err)
+	}
+	for _, o := range []string{"*", "localhost:5173", "ftp://x.com", "https://x.com/", "https://x.com/path", "nonsense", ""} {
+		if _, err := LoadServer(write("websocket:\n  allowed_origins:\n    - \"" + o + "\"\n")); err == nil {
+			t.Errorf("origin %q should be invalid", o)
+		}
+	}
+}
