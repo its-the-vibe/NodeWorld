@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node prepare-runtime-config.js",
     "dev": "vite",
+    "prebuild": "node prepare-runtime-config.js",
     "build": "vite build",
     "test": "node --test"
   },
