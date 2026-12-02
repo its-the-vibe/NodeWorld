@@ -24,6 +24,7 @@ profile.cov
 # vendor/
 /web/node_modules/
 /web/dist/
+/web/public/config.json
 
 # Go workspace file
 go.work

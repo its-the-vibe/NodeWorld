@@ -1,6 +1,8 @@
 import './style.css';
 import { createGlobe } from './globe.js';
 import { updateSnapshot, validateDays, validateSpeed } from './state.js';
+import { loadRuntimeConfig, resolveWebSocketUrl } from './runtime-config.js';
+import { scheduleReconnect } from './reconnect.js';
 
 const byId = (id) => document.getElementById(id);
 const globe = createGlobe(byId('globe'), byId('tooltip'));
@@ -24,10 +26,10 @@ function send(command) {
   socket.send(JSON.stringify(command));
 }
 
-function connect() {
+function connect(webSocketUrl) {
   connection.textContent = 'Connecting…';
   controls.disabled = true;
-  socket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`);
+  socket = new WebSocket(webSocketUrl);
   socket.onmessage = ({ data }) => {
     let event;
     try {
@@ -62,7 +64,7 @@ function connect() {
     snapshot = null;
     globe.clearFlights();
     connection.textContent = 'Disconnected · reconnecting…';
-    setTimeout(connect, 2000);
+    scheduleReconnect(connect, webSocketUrl);
   };
 }
 
@@ -82,4 +84,9 @@ byId('speed-form').addEventListener('submit', (event) => {
   send({ type: 'set_speed', days_per_sec: speed });
 });
 
-connect();
+loadRuntimeConfig()
+  .then(({ websocketUrl }) => connect(resolveWebSocketUrl(websocketUrl, location)))
+  .catch((cause) => {
+    connection.textContent = 'Configuration error';
+    showError(`Unable to load runtime configuration: ${cause.message}`);
+  });

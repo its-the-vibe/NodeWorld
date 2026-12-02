@@ -40,13 +40,36 @@ cd web && npm install && npm run dev
 ```
 
 Open http://localhost:5173. Requires Node.js 20.19+ or 22.12+; run
-`npm test` and `npm run build` in `web/` to verify the frontend. Vite binds to
-loopback and reverse proxies `/ws` to the Go server at localhost:8080, preserving
-the server's same-origin check. Keep both servers local only: the Go server has
-no authentication. Use a single control surface:
+`npm test` and `npm run build` in `web/` to verify the frontend. `npm run dev`
+and `npm run build` create `public/config.json` from the tracked example if it
+doesn't already exist, so a clean clone and CI build need no manual setup. To
+override it for local development or a deployment build, copy
+`public/config.example.json` to `public/config.json` and edit the copy; these
+commands preserve an existing override. The production build includes the
+runtime file as `dist/config.json`. Vite binds to loopback and reverse proxies
+`/ws` to the Go server at localhost:8080, preserving the server's same-origin
+check. Keep both servers local only: the Go server has no authentication. Use a
+single control surface:
 clients share the simulation, but play/pause and speed status changes are not
 synchronized across clients. As with other JavaScript clients of the protocol,
 integer levels and amounts beyond JavaScript's safe integer range may be rounded.
+
+The web app loads `public/config.json` as runtime configuration. The tracked
+`public/config.example.json` is `{}`; set an optional `websocketUrl` in the
+local copy to an absolute `ws://` or `wss://` URL to connect elsewhere:
+
+```json
+{
+  "websocketUrl": "wss://simulation.example.com/ws"
+}
+```
+
+If `websocketUrl` is missing or empty, the app connects to `/ws` on the current
+host, using `wss:` for HTTPS pages and `ws:` otherwise. The file is public and
+served to every browser; never put credentials or other secrets in it. A
+configured cross-origin WebSocket endpoint must also allow the web app's origin
+in the server's WebSocket origin allowlist. If the runtime file is missing or
+invalid when served, the app displays a configuration error and does not connect.
 
 ## WebSocket origin allowlist
 
