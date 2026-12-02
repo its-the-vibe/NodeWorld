@@ -63,12 +63,20 @@ func TestLoadServer(t *testing.T) {
 		}
 		return p
 	}
-	c, err = LoadServer(write("websocket:\n  allowed_origins:\n    - \"http://localhost:5173\"\n"))
+	c, err = LoadServer(write("websocket:\n  listen_address: \"127.0.0.1:8080\"\n  allowed_origins:\n    - \"http://localhost:5173\"\n"))
 	if err != nil || len(c.WebSocket.AllowedOrigins) != 1 {
 		t.Fatalf("valid: %+v %v", c, err)
 	}
+	if c.WebSocket.ListenAddress != "127.0.0.1:8080" {
+		t.Fatalf("listen address: %q", c.WebSocket.ListenAddress)
+	}
 	if _, err = LoadServer(write("")); err != nil {
 		t.Fatalf("empty file: %v", err)
+	}
+	for _, address := range []string{"localhost", "localhost:", "127.0.0.1:8080 "} {
+		if _, err := LoadServer(write("websocket:\n  listen_address: \"" + address + "\"\n")); err == nil {
+			t.Errorf("listen address %q should be invalid", address)
+		}
 	}
 	for _, o := range []string{"*", "localhost:5173", "ftp://x.com", "https://x.com/", "https://x.com/path", "nonsense", ""} {
 		if _, err := LoadServer(write("websocket:\n  allowed_origins:\n    - \"" + o + "\"\n")); err == nil {

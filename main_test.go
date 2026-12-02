@@ -39,9 +39,32 @@ func TestServeInvalidCombinations(t *testing.T) {
 	}
 }
 
+func TestWebSocketListenAddressPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		flag   string
+		config string
+		want   string
+	}{
+		{"command line wins", "127.0.0.1:9000", "127.0.0.1:8080", "127.0.0.1:9000"},
+		{"config fallback", "", "127.0.0.1:8080", "127.0.0.1:8080"},
+		{"unset remains disabled", "", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := resolveWebSocketListenAddress(tc.flag, tc.config); got != tc.want {
+				t.Fatalf("resolveWebSocketListenAddress() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestServeLifecycle(t *testing.T) {
 	bin := buildBinary(t)
-	cmd := exec.Command(bin, "--config", "examples/sample.yaml", "--serve", "--ws", "127.0.0.1:0")
+	serverConfig := filepath.Join(t.TempDir(), "server.yaml")
+	if err := os.WriteFile(serverConfig, []byte("websocket:\n  listen_address: \"127.0.0.1:0\"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin, "--config", "examples/sample.yaml", "--origins", serverConfig, "--serve")
 	cmd.Stdin = strings.NewReader("") // immediate EOF
 	stderr, err := cmd.StderrPipe()
 	if err != nil {

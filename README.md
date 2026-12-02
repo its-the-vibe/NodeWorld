@@ -71,14 +71,21 @@ configured cross-origin WebSocket endpoint must also allow the web app's origin
 in the server's WebSocket origin allowlist. If the runtime file is missing or
 invalid when served, the app displays a configuration error and does not connect.
 
-## WebSocket origin allowlist
+## WebSocket server configuration
+
+The WebSocket server is disabled unless `--ws` is supplied or a listen address
+is configured. To set server options, copy `config.example.yaml` to
+`config.yaml` (git-ignored); set `websocket.listen_address` to a TCP bind
+address such as `"127.0.0.1:8080"`. `--ws` overrides the configured address.
+With neither set, no listener starts; `--serve` requires one of them. Use
+`--origins path` to load server settings from another YAML file. Addresses use
+the same `host:port` format as `--ws`, and bind errors are reported at startup.
+After setting the address, start the persistent server with `go run . --serve`.
 
 By default the WebSocket server only accepts same-origin connections. To allow
-other origins, copy `config.example.yaml` to `config.yaml` (git-ignored) and list
-them under `websocket.allowed_origins`; use `--origins path` for another file.
-Origins must be exact `scheme://host[:port]` values (no wildcards or paths).
-Requests from other origins are rejected with 403. A missing file or empty list
-keeps the same-origin default.
+other origins, list exact `scheme://host[:port]` values (no wildcards or paths)
+under `websocket.allowed_origins`; requests from other origins are rejected
+with 403. A missing file or empty list keeps the same-origin default.
 
 ## Docker
 
@@ -120,7 +127,7 @@ With `--ws`, connect to `/ws` using a WebSocket client. The server runs for the 
 
 `step` defaults to one day and accepts up to 10000 days per command. Invalid commands and overflow produce an `error` message. Slow clients are disconnected if their event buffer remains full for one second; reconnect for a fresh snapshot. WebSocket connections use same-origin verification by default. There is no authentication, so bind to localhost unless access is restricted by a trusted network or proxy.
 
-`--serve` (requires `--ws`) runs a persistent WebSocket server with no REPL: it does not read stdin, so it keeps running after stdin closes, and exits cleanly on SIGINT or SIGTERM. The simulation starts paused at day 0; clients can step, play, reset and replay it, and reconnecting clients receive the current snapshot. `--serve` without `--ws`, or combined with `--days` or `--output`, is an error. Without `--serve`, REPL and `--days` behavior is unchanged.
+`--serve` (requires `--ws` or `websocket.listen_address`) runs a persistent WebSocket server with no REPL: it does not read stdin, so it keeps running after stdin closes, and exits cleanly on SIGINT or SIGTERM. The simulation starts paused at day 0; clients can step, play, reset and replay it, and reconnecting clients receive the current snapshot. `--serve` without either bind-address source, or combined with `--days` or `--output`, is an error. Without `--serve`, REPL and `--days` behavior is unchanged.
 
 Run `make build`, `make test`, `make vet`, or `make fmt` for common development tasks.
 Use `make run ARGS="--days 30"` to pass arguments to the simulator.
