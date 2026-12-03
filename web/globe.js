@@ -230,10 +230,13 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
 
   function onPointerDown(event) {
     if (event.button !== 0) return;
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, type: event.pointerType });
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, pinched: false, type: event.pointerType });
     canvas.setPointerCapture?.(event.pointerId);
     if (pointers.size > 1) {
-      for (const point of pointers.values()) point.moved = true;
+      for (const point of pointers.values()) {
+        point.moved = true;
+        point.pinched = true;
+      }
       const [a, b] = pointers.values();
       pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
     }
@@ -251,7 +254,7 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
       point.x = event.clientX;
       point.y = event.clientY;
       if (Math.hypot(point.x - point.startX, point.y - point.startY) > 6) point.moved = true;
-      if (pointers.size === 1 && point.moved) {
+      if (pointers.size === 1 && point.moved && !point.pinched) {
         yaw += dx * 0.007;
         pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + dy * 0.007));
       } else if (pointers.size === 2) {

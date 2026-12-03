@@ -173,6 +173,9 @@ test("pinch zoom is bounded and does not select a city or rotate the globe", () 
   f.tick(2);
   assert.equal(f.circles[0].radius, 168 * 0.6);
   up({ pointerId: 2 });
+  move({ pointerType: "touch", pointerId: 1, clientX: 180, clientY: 160 });
+  f.tick(3);
+  assert.equal(f.circles[1].x, 200);
   up({ pointerId: 1 });
   assert.deepEqual(selections, []);
   globe.destroy();
