@@ -5,7 +5,14 @@ import { loadRuntimeConfig, resolveWebSocketUrl } from './runtime-config.js';
 import { scheduleReconnect } from './reconnect.js';
 
 const byId = (id) => document.getElementById(id);
-const globe = createGlobe(byId('globe'), byId('tooltip'));
+const cityDetails = byId('city-details');
+const globe = createGlobe(byId('globe'), byId('tooltip'), (node) => {
+  cityDetails.hidden = !node;
+  byId('city-details-text').textContent = node
+    ? `${node.label ?? node.id} · ${node.kind ?? ''} · Level: ${node.level ?? ''}`
+    : '';
+});
+byId('close-city-details').addEventListener('click', () => globe.clearSelection());
 const connection = byId('connection');
 const controls = byId('controls');
 const error = byId('error');
