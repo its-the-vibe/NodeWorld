@@ -3,14 +3,14 @@ services:
     build: .
     image: ghcr.io/its-the-vibe/nodeworld:latest
     pull_policy: always
-    command: ["--config", "/app/cities.yaml", "--origins", "/app/config.yaml", "--ws", "0.0.0.0:8080", "--serve"]
+    command: ["--config", "/app/cities.yaml", "--origins", "/app/config.yaml", "--serve"]
     ports:
-      - "${WS_PORT}:8080"
+      - "${WS_PORT:8080}:8080"
     read_only: true
     restart: on-failure:10
     volumes:
       - type: bind
-        source: ./budget-flows-2026.yaml
+        source: ${CONFIG_FILE:./examples/cities.yaml}
         target: /app/cities.yaml
         read_only: true
         bind:
@@ -28,7 +28,7 @@ services:
     environment:
       DIST_DIR: /app/dist
     ports:
-      - "${FE_PORT}:8080"
+      - "${FE_PORT:5173}:8080"
     volumes:
       - type: bind
         source: ./web/dist
