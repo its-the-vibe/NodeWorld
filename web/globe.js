@@ -65,7 +65,7 @@ for (let lon = -180; lon < 180; lon += 30) {
   GRID.push(line);
 }
 
-export function createGlobe(canvas, tooltip) {
+export function createGlobe(canvas, tooltip, onSelect = () => {}) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("A 2D canvas context is required");
   const win = canvas.ownerDocument.defaultView;
@@ -78,8 +78,10 @@ export function createGlobe(canvas, tooltip) {
   let width = 0;
   let height = 0;
   let radius = 0;
-  let dragging = null;
+  const pointers = new Map();
+  let pinchDistance = null;
   let hovered = null;
+  let selected = null;
   let pointer = null;
   let frame = null;
   let destroyed = false;
@@ -141,22 +143,27 @@ export function createGlobe(canvas, tooltip) {
     trace(points, color, 1.2);
   }
 
-  function updateHover() {
-    if (!pointer || dragging || !radius) {
-      hideTooltip();
-      return;
-    }
+  function findNode(point, limit) {
     let nearest = null;
-    let distance = 12;
+    let distance = limit;
     for (const node of nodes.values()) {
       const p = screen(node.vector);
       if (!p.visible) continue;
-      const d = Math.hypot(p.x - pointer.x, p.y - pointer.y);
+      const d = Math.hypot(p.x - point.x, p.y - point.y);
       if (d < distance) {
         nearest = node;
         distance = d;
       }
     }
+    return nearest;
+  }
+
+  function updateHover() {
+    if (!pointer || pointers.size || !radius) {
+      hideTooltip();
+      return;
+    }
+    const nearest = findNode(pointer, 12);
     if (!nearest) {
       hideTooltip();
       return;
@@ -213,8 +220,8 @@ export function createGlobe(canvas, tooltip) {
         const p = screen(node.vector);
         if (!p.visible) continue;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, node.id === hovered ? 5 : 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = node.id === hovered ? "#ffffff" : "#71e5ee";
+        ctx.arc(p.x, p.y, node.id === hovered || node.id === selected ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = node.id === hovered || node.id === selected ? "#ffffff" : "#71e5ee";
         ctx.fill();
       }
     } else hideTooltip();
@@ -223,26 +230,76 @@ export function createGlobe(canvas, tooltip) {
 
   function onPointerDown(event) {
     if (event.button !== 0) return;
-    dragging = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, pinched: false, type: event.pointerType });
     canvas.setPointerCapture?.(event.pointerId);
+    if (pointers.size > 1) {
+      for (const point of pointers.values()) {
+        point.moved = true;
+        point.pinched = true;
+      }
+      const [a, b] = pointers.values();
+      pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+    }
     hideTooltip();
   }
   function onPointerMove(event) {
     const rect = canvas.getBoundingClientRect();
-    pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top, clientX: event.clientX, clientY: event.clientY };
-    if (dragging && dragging.id === event.pointerId) {
-      yaw += (event.clientX - dragging.x) * 0.007;
-      pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + (event.clientY - dragging.y) * 0.007));
-      dragging.x = event.clientX;
-      dragging.y = event.clientY;
+    if (event.pointerType !== "touch") {
+      pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top, clientX: event.clientX, clientY: event.clientY };
+    }
+    const point = pointers.get(event.pointerId);
+    if (point) {
+      const dx = event.clientX - point.x;
+      const dy = event.clientY - point.y;
+      point.x = event.clientX;
+      point.y = event.clientY;
+      if (Math.hypot(point.x - point.startX, point.y - point.startY) > 6) point.moved = true;
+      if (pointers.size === 1 && point.moved && !point.pinched) {
+        yaw += dx * 0.007;
+        pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + dy * 0.007));
+      } else if (pointers.size === 2) {
+        const [a, b] = pointers.values();
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinchDistance > 0 && distance > 0) {
+          zoom = Math.max(0.6, Math.min(1.8, zoom * distance / pinchDistance));
+        }
+        pinchDistance = distance;
+      }
     }
     updateHover();
   }
+  function finishPointer(event, cancelled = false) {
+    const point = pointers.get(event.pointerId);
+    if (!point) return;
+    pointers.delete(event.pointerId);
+    pinchDistance = null;
+    if (!cancelled && !point.moved && radius) {
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX ?? point.x;
+      const y = event.clientY ?? point.y;
+      if (Math.hypot(x - point.startX, y - point.startY) <= 6) {
+        const node = findNode({ x: x - rect.left, y: y - rect.top }, point.type === "touch" ? 24 : 12);
+        selected = node?.id ?? null;
+        onSelect(node ?? null);
+      }
+    }
+    if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    updateHover();
+  }
   function onPointerUp(event) {
-    if (dragging?.id === event.pointerId) {
-      dragging = null;
-      if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-      updateHover();
+    finishPointer(event);
+  }
+  function onPointerCancel(event) {
+    finishPointer(event, true);
+  }
+  function onLostPointerCapture(event) {
+    finishPointer(event, true);
+  }
+  function refreshSelection() {
+    if (selected !== null) {
+      const node = nodes.get(selected);
+      if (!node) selected = null;
+      onSelect(node ?? null);
     }
   }
   function onPointerLeave() {
@@ -256,7 +313,8 @@ export function createGlobe(canvas, tooltip) {
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerUp);
-  canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerCancel);
+  canvas.addEventListener("lostpointercapture", onLostPointerCapture);
   canvas.addEventListener("pointerleave", onPointerLeave);
   canvas.addEventListener("wheel", onWheel, { passive: false });
   win.addEventListener("resize", resize);
@@ -281,6 +339,7 @@ export function createGlobe(canvas, tooltip) {
         const to = nodes.get(link.to);
         if (from && to) routes.push(makeArc(from.vector, to.vector));
       }
+      refreshSelection();
       updateHover();
     },
     updateLevels(event) {
@@ -289,6 +348,7 @@ export function createGlobe(canvas, tooltip) {
       const target = nodes.get(event.to);
       if (source) source.level = event.source_level;
       if (target) target.level = event.target_level;
+      refreshSelection();
       updateHover();
     },
     addFlight(event) {
@@ -301,6 +361,10 @@ export function createGlobe(canvas, tooltip) {
     clearFlights() {
       flights = [];
     },
+    clearSelection() {
+      selected = null;
+      onSelect(null);
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;
@@ -310,11 +374,14 @@ export function createGlobe(canvas, tooltip) {
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerCancel);
+      canvas.removeEventListener("lostpointercapture", onLostPointerCapture);
       canvas.removeEventListener("pointerleave", onPointerLeave);
       canvas.removeEventListener("wheel", onWheel);
-      if (dragging && canvas.hasPointerCapture?.(dragging.id)) canvas.releasePointerCapture(dragging.id);
-      dragging = null;
+      for (const id of pointers.keys()) {
+        if (canvas.hasPointerCapture?.(id)) canvas.releasePointerCapture(id);
+      }
+      pointers.clear();
       pointer = null;
       canvas.style.touchAction = previousTouchAction;
       hideTooltip();

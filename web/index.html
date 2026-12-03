@@ -13,11 +13,17 @@
         <div id="connection" class="connection" role="status">Connecting…</div>
       </header>
       <div class="layout">
-        <section class="viewport" aria-label="Interactive globe">
-          <canvas id="globe" aria-label="Globe showing cities, routes and payload flights"></canvas>
-          <div id="tooltip" class="tooltip" style="display: none"></div>
-          <div class="globe-hint">Drag to rotate · Scroll to zoom · Hover a city for details</div>
-        </section>
+        <div>
+          <section class="viewport" aria-label="Interactive globe">
+            <canvas id="globe" aria-label="Globe showing cities, routes and payload flights"></canvas>
+            <div id="tooltip" class="tooltip" style="display: none"></div>
+            <div class="globe-hint">Drag to rotate · Scroll or pinch to zoom · Tap, click or hover a city for details</div>
+          </section>
+          <div id="city-details" class="city-details" hidden>
+            <p id="city-details-text" role="status" aria-live="polite"></p>
+            <button id="close-city-details" type="button" aria-label="Close city details">Close</button>
+          </div>
+        </div>
         <aside>
           <div class="panel-heading">
             <h2>Simulation</h2>

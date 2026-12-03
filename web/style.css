@@ -19,6 +19,9 @@ canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0
 canvas:active { cursor: grabbing; }
 .globe-hint { position: absolute; bottom: 20px; left: 20px; color: #9ab5c2; font-size: 12px; pointer-events: none; }
 .tooltip { position: absolute; background: #102b3c; border: 1px solid #5ba3ad; border-radius: 8px; padding: 9px 12px; white-space: pre-line; font-size: 13px; pointer-events: none; box-shadow: 0 8px 20px #0008; }
+.city-details { display: flex; align-items: center; gap: 12px; margin-top: 12px; background: #102b3c; border: 1px solid #5ba3ad; border-radius: 8px; padding: 8px 12px; box-shadow: 0 8px 20px #0008; }
+.city-details[hidden] { display: none; }
+.city-details p { flex: 1; margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 aside { padding: 24px; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .simulation-time { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
@@ -29,6 +32,8 @@ h2 { font-size: 18px; margin: 0; }
 fieldset { border: 0; margin: 0; padding: 0; }
 fieldset:disabled { opacity: .5; }
 button, input { font: inherit; border-radius: 7px; }
+button, input { min-height: 44px; }
+button:focus-visible, input:focus-visible { outline: 2px solid #9cebe3; outline-offset: 2px; }
 button { cursor: pointer; border: 1px solid #335568; color: #d7ecf2; background: #183445; padding: 10px 12px; font-size: 13px; }
 button:hover:enabled { background: #245064; }
 button:disabled { cursor: not-allowed; }
@@ -53,4 +58,11 @@ input { width: 100%; min-width: 0; padding: 9px; color: #edf9fb; background: #09
 @media (max-width: 850px) {
   .layout { grid-template-columns: 1fr; }
   .viewport { min-height: 55vh; }
+}
+@media (max-width: 600px) {
+  .app { padding: 18px 12px; }
+  header { align-items: flex-start; flex-direction: column; gap: 8px; }
+  aside { padding: 18px; }
+  .globe-hint { left: 12px; right: 12px; bottom: 12px; }
+  input { font-size: 16px; }
 }
