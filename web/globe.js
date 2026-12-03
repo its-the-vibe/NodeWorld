@@ -4,7 +4,10 @@ import landAtlas from "world-atlas/land-110m.json" with { type: "json" };
 
 const RAD = Math.PI / 180;
 const FLIGHT_DURATION = 2200;
+const MIN_ZOOM = 0.6;
+const MAX_ZOOM = 5.4;
 const LAND = feature(landAtlas, landAtlas.objects.land);
+export const SHOW_LAND_BY_DEFAULT = true;
 
 /** Coordinates are deliberately not coerced: missing metadata is not (0, 0). */
 export function validCoordinates(meta) {
@@ -97,7 +100,7 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
   let pointer = null;
   let frame = null;
   let destroyed = false;
-  let showLand = false;
+  let showLand = SHOW_LAND_BY_DEFAULT;
   let landPath = null;
   let landView = "";
   const previousTouchAction = canvas.style.touchAction;
@@ -281,13 +284,13 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
       point.y = event.clientY;
       if (Math.hypot(point.x - point.startX, point.y - point.startY) > 6) point.moved = true;
       if (pointers.size === 1 && point.moved && !point.pinched) {
-        yaw += dx * 0.007;
-        pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + dy * 0.007));
+        yaw += dx * 0.007 / zoom;
+        pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, pitch + dy * 0.007 / zoom));
       } else if (pointers.size === 2) {
         const [a, b] = pointers.values();
         const distance = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinchDistance > 0 && distance > 0) {
-          zoom = Math.max(0.6, Math.min(1.8, zoom * distance / pinchDistance));
+          zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * distance / pinchDistance));
         }
         pinchDistance = distance;
       }
@@ -334,7 +337,7 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
   }
   function onWheel(event) {
     event.preventDefault();
-    zoom = Math.max(0.6, Math.min(1.8, zoom * Math.exp(-event.deltaY * 0.001)));
+    zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom * Math.exp(-event.deltaY * 0.001)));
   }
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
