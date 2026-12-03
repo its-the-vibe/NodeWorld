@@ -1,5 +1,5 @@
 import './style.css';
-import { createGlobe } from './globe.js';
+import { createGlobe, SHOW_LAND_BY_DEFAULT } from './globe.js';
 import { elapsedMonths, updateSnapshot, validateDays, validateSpeed } from './state.js';
 import { loadRuntimeConfig, resolveWebSocketUrl } from './runtime-config.js';
 import { scheduleReconnect } from './reconnect.js';
@@ -12,7 +12,9 @@ const globe = createGlobe(byId('globe'), byId('tooltip'), (node) => {
     ? `${node.label ?? node.id} · ${node.kind ?? ''} · Level: ${node.level ?? ''}`
     : '';
 });
-byId('show-land').addEventListener('change', (event) => globe.setShowLand(event.target.checked));
+const showLand = byId('show-land');
+showLand.checked = SHOW_LAND_BY_DEFAULT;
+showLand.addEventListener('change', (event) => globe.setShowLand(event.target.checked));
 byId('close-city-details').addEventListener('click', () => globe.clearSelection());
 const connection = byId('connection');
 const controls = byId('controls');

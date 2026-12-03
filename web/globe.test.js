@@ -107,18 +107,20 @@ function fixture() {
   };
 }
 
-test("land overlay is optional and follows rotation and zoom", () => {
+test("land overlay is shown by default, optional, and follows rotation and zoom", () => {
   const f = fixture();
   const globe = createGlobe(f.canvas, f.tooltip);
   f.tick(0);
-  assert.equal(f.paths.length, 0);
-  globe.setShowLand(true);
-  f.tick(1);
   assert.equal(f.paths.length, 1);
   assert.ok(f.paths[0].path.length > 1000);
   assert.ok(f.fills.some(fill => fill.style === "#47766c" && fill.path === f.paths[0]));
+  globe.setShowLand(false);
+  f.tick(1);
+  assert.ok(!f.fills.some(fill => fill.style === "#47766c"));
+  globe.setShowLand(true);
   f.tick(2);
   assert.equal(f.paths.length, 1);
+  assert.ok(f.fills.some(fill => fill.style === "#47766c" && fill.path === f.paths[0]));
   f.listeners.get("pointerdown")({ button: 0, pointerId: 1, clientX: 100, clientY: 100 });
   f.listeners.get("pointermove")({ pointerId: 1, clientX: 150, clientY: 120 });
   f.listeners.get("pointerup")({ pointerId: 1 });
@@ -209,6 +211,25 @@ test("hover uses textContent, updates levels, and drag and wheel are interactive
   globe.destroy();
 });
 
+test("drag rotation becomes less sensitive as zoom increases", () => {
+  for (const zoom of [1, 2]) {
+    const f = fixture();
+    const globe = createGlobe(f.canvas, f.tooltip);
+    globe.setGraph([{ id: "a", meta: { lat: 0, lon: 0 } }], []);
+    f.listeners.get("wheel")({ deltaY: -Math.log(zoom) * 1000, preventDefault() {} });
+    f.listeners.get("pointerdown")({ button: 0, pointerId: 1, clientX: 100, clientY: 100 });
+    f.listeners.get("pointermove")({ pointerId: 1, clientX: 120, clientY: 115 });
+    f.listeners.get("pointerup")({ pointerId: 1 });
+    f.tick(1);
+    const yaw = 20 * 0.007 / zoom;
+    const pitch = -20 * Math.PI / 180 + 15 * 0.007 / zoom;
+    const node = f.circles[1];
+    assert.ok(Math.abs((node.x - 200) / f.circles[0].radius - Math.sin(yaw)) < 1e-10);
+    assert.ok(Math.abs((200 - node.y) / f.circles[0].radius + Math.cos(yaw) * Math.sin(pitch)) < 1e-10);
+    globe.destroy();
+  }
+});
+
 test("pinch zoom is bounded and does not select a city or rotate the globe", () => {
   const f = fixture();
   const selections = [];
@@ -221,8 +242,14 @@ test("pinch zoom is bounded and does not select a city or rotate the globe", () 
   down({ button: 0, pointerType: "touch", pointerId: 2, clientX: 260, clientY: 160 });
   move({ pointerType: "touch", pointerId: 2, clientX: 360, clientY: 160 });
   f.tick(1);
-  assert.equal(f.circles[0].radius, 168 * 1.8);
+  assert.equal(f.circles[0].radius, 168 * 2);
   assert.equal(f.circles[1].x, 200);
+  move({ pointerType: "touch", pointerId: 2, clientX: 100160, clientY: 160 });
+  f.tick(1.5);
+  const maxRadius = f.circles[0].radius;
+  move({ pointerType: "touch", pointerId: 2, clientX: 200160, clientY: 160 });
+  f.tick(1.75);
+  assert.equal(f.circles[0].radius, maxRadius);
   move({ pointerType: "touch", pointerId: 2, clientX: 161, clientY: 160 });
   f.tick(2);
   assert.equal(f.circles[0].radius, 168 * 0.6);
