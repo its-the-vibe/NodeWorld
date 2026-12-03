@@ -25,6 +25,9 @@ positive). Nodes with missing, non-numeric or out-of-range coordinates remain
 in the simulation and client state, but are not drawn; routes require both
 endpoints to have valid coordinates. The simulator does not validate these
 conventions and `meta` remains generic JSON-compatible metadata.
+The globe starts with the blank grid; select **Show World map** to overlay
+Natural Earth 1:110m land boundaries. The overlay is bundled locally and is
+available even when the simulation is disconnected.
 
 With the frontend available in `web/`, start the local server from the repository
 root:

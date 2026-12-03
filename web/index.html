@@ -13,7 +13,7 @@
         <div id="connection" class="connection" role="status">Connecting…</div>
       </header>
       <div class="layout">
-        <div>
+        <div class="globe-column">
           <section class="viewport" aria-label="Interactive globe">
             <canvas id="globe" aria-label="Globe showing cities, routes and payload flights"></canvas>
             <div id="tooltip" class="tooltip" style="display: none"></div>
@@ -48,6 +48,7 @@
             </form>
             <button id="reset" class="reset" type="button">Reset simulation</button>
           </fieldset>
+          <label class="land-toggle"><input id="show-land" type="checkbox"> Show World map</label>
           <p id="error" class="error" role="alert" hidden></p>
           <p class="note">One client is assumed to be the control surface. Playback and speed changes from other clients are not synchronized here.</p>
           <div class="legend"><span><i class="city-dot"></i> City</span><span><i class="route-line"></i> Route</span><span><i class="flight-dot"></i> Payload</span></div>

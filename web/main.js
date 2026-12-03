@@ -12,6 +12,7 @@ const globe = createGlobe(byId('globe'), byId('tooltip'), (node) => {
     ? `${node.label ?? node.id} · ${node.kind ?? ''} · Level: ${node.level ?? ''}`
     : '';
 });
+byId('show-land').addEventListener('change', (event) => globe.setShowLand(event.target.checked));
 byId('close-city-details').addEventListener('click', () => globe.clearSelection());
 const connection = byId('connection');
 const controls = byId('controls');
