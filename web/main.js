@@ -1,6 +1,6 @@
 import './style.css';
 import { createGlobe } from './globe.js';
-import { updateSnapshot, validateDays, validateSpeed } from './state.js';
+import { elapsedMonths, updateSnapshot, validateDays, validateSpeed } from './state.js';
 import { loadRuntimeConfig, resolveWebSocketUrl } from './runtime-config.js';
 import { scheduleReconnect } from './reconnect.js';
 
@@ -57,7 +57,9 @@ function connect(webSocketUrl) {
       globe.updateLevels(event);
       globe.addFlight(event);
     }
+    const months = elapsedMonths(snapshot);
     byId('day').textContent = `Day ${snapshot.sim_day} / ${snapshot.cycle_days}`;
+    byId('months').textContent = `${months} ${months === 1 ? 'month' : 'months'} elapsed`;
   };
   socket.onclose = () => {
     controls.disabled = true;

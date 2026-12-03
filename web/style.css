@@ -21,8 +21,9 @@ canvas:active { cursor: grabbing; }
 .tooltip { position: absolute; background: #102b3c; border: 1px solid #5ba3ad; border-radius: 8px; padding: 9px 12px; white-space: pre-line; font-size: 13px; pointer-events: none; box-shadow: 0 8px 20px #0008; }
 aside { padding: 24px; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.simulation-time { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
 h2 { font-size: 18px; margin: 0; }
-#day { font-size: 12px; color: #6cdbd7; text-align: right; }
+#day, #months { font-size: 12px; color: #6cdbd7; text-align: right; }
 .description, .note { color: #91aab8; font-size: 13px; line-height: 1.6; }
 .description { margin: 14px 0 24px; }
 fieldset { border: 0; margin: 0; padding: 0; }

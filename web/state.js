@@ -1,7 +1,9 @@
 export function updateSnapshot(snapshot, event) {
   if (event.type === 'snapshot') return event.snapshot;
   if (!snapshot) return snapshot;
-  if (event.type === 'day_tick') return { ...snapshot, sim_day: event.sim_day };
+  if (event.type === 'day_tick') {
+    return { ...snapshot, sim_day: event.sim_day, elapsed_days: snapshot.elapsed_days + 1 };
+  }
   if (event.type !== 'flow_event') return snapshot;
 
   return {
@@ -13,6 +15,10 @@ export function updateSnapshot(snapshot, event) {
       return level === node.level ? node : { ...node, level };
     }),
   };
+}
+
+export function elapsedMonths(snapshot) {
+  return Math.floor(snapshot.elapsed_days / snapshot.cycle_days);
 }
 
 export function validateDays(value) {
