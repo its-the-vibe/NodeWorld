@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { arcPoint, coordinatesToVector, createGlobe, projectVector, validCoordinates } from "./globe.js";
+import { geoContains } from "d3-geo";
+import { feature } from "topojson-client";
+import landAtlas from "world-atlas/land-110m.json" with { type: "json" };
+import { arcPoint, coordinatesToVector, createGlobe, landProjection, projectVector, validCoordinates } from "./globe.js";
 
 test("coordinates must be finite numbers within geographic bounds", () => {
   for (const meta of [{ lat: 0, lon: 0 }, { lat: -90, lon: 180 }, { lat: 90, lon: -180 }]) {
@@ -29,6 +32,23 @@ test("projection and great-circle interpolation are stable at difficult endpoint
   }
 });
 
+test("land geometry covers continents and projects in alignment with globe coordinates", () => {
+  const land = feature(landAtlas, landAtlas.objects.land);
+  for (const point of [[2.35, 48.86], [-100, 40], [135, -25], [25, 0], [100, 50], [0, -85]]) {
+    assert.ok(geoContains(land, point), `${point} should be on land`);
+  }
+  assert.equal(geoContains(land, [-140, 0]), false);
+  for (const [yaw, pitch] of [[0, 0], [0, -0.35], [1.1, 0.6], [-2.7, -1.2]]) {
+    const projection = landProjection(yaw, pitch, 168, 400, 400);
+    for (const [lon, lat] of [[0, 0], [30, 45], [-170, -60]]) {
+      const expected = projectVector(coordinatesToVector(lat, lon), yaw, pitch);
+      const actual = projection([lon, lat]);
+      assert.ok(Math.abs(actual[0] - (200 + 168 * expected.x)) < 1e-8);
+      assert.ok(Math.abs(actual[1] - (200 - 168 * expected.y)) < 1e-8);
+    }
+  }
+});
+
 function fixture() {
   let now = 0;
   let nextFrame = 0;
@@ -37,15 +57,21 @@ function fixture() {
   const windowListeners = new Map();
   const text = [];
   const circles = [];
+  const fills = [];
+  const paths = [];
   let disconnects = 0;
   const ctx = {
-    setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    fill(path) { fills.push({ style: this.fillStyle, path }); },
     createRadialGradient() { return { addColorStop() {} }; },
     arc(x, y, radius) { circles.push({ x, y, radius }); },
     fillText(value) { text.push(value); },
   };
   const win = {
     devicePixelRatio: 2,
+    Path2D: class {
+      constructor(path) { this.path = path; paths.push(this); }
+    },
     performance: { now: () => now },
     requestAnimationFrame(fn) { const id = ++nextFrame; frames.set(id, fn); return id; },
     cancelAnimationFrame(id) { frames.delete(id); },
@@ -67,18 +93,46 @@ function fixture() {
   };
   const tooltip = { style: {}, textContent: "" };
   return {
-    canvas, tooltip, listeners, windowListeners, text, circles, frames,
+    canvas, tooltip, listeners, windowListeners, text, circles, fills, paths, frames,
     disconnects: () => disconnects,
     tick(time) {
       now = time;
       text.length = 0;
       circles.length = 0;
+      fills.length = 0;
       const [id, fn] = frames.entries().next().value;
       frames.delete(id);
       fn(time);
     },
   };
 }
+
+test("land overlay is optional and follows rotation and zoom", () => {
+  const f = fixture();
+  const globe = createGlobe(f.canvas, f.tooltip);
+  f.tick(0);
+  assert.equal(f.paths.length, 0);
+  globe.setShowLand(true);
+  f.tick(1);
+  assert.equal(f.paths.length, 1);
+  assert.ok(f.paths[0].path.length > 1000);
+  assert.ok(f.fills.some(fill => fill.style === "#47766c" && fill.path === f.paths[0]));
+  f.tick(2);
+  assert.equal(f.paths.length, 1);
+  f.listeners.get("pointerdown")({ button: 0, pointerId: 1, clientX: 100, clientY: 100 });
+  f.listeners.get("pointermove")({ pointerId: 1, clientX: 150, clientY: 120 });
+  f.listeners.get("pointerup")({ pointerId: 1 });
+  f.tick(3);
+  assert.equal(f.paths.length, 2);
+  assert.notEqual(f.paths[1].path, f.paths[0].path);
+  f.listeners.get("wheel")({ deltaY: -100, preventDefault() {} });
+  f.tick(4);
+  assert.equal(f.paths.length, 3);
+  globe.setShowLand(false);
+  f.tick(5);
+  assert.ok(!f.fills.some(fill => fill.style === "#47766c"));
+  globe.destroy();
+});
 
 test("graph updates retain flights, clearFlights resets them, and invalid nodes never draw", () => {
   const f = fixture();

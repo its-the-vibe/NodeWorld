@@ -1,5 +1,10 @@
+import { geoOrthographic, geoPath } from "d3-geo";
+import { feature } from "topojson-client";
+import landAtlas from "world-atlas/land-110m.json" with { type: "json" };
+
 const RAD = Math.PI / 180;
 const FLIGHT_DURATION = 2200;
+const LAND = feature(landAtlas, landAtlas.objects.land);
 
 /** Coordinates are deliberately not coerced: missing metadata is not (0, 0). */
 export function validCoordinates(meta) {
@@ -49,6 +54,13 @@ export function projectVector(vector, yaw, pitch) {
   };
 }
 
+export function landProjection(yaw, pitch, radius, width, height) {
+  return geoOrthographic()
+    .rotate([yaw / RAD, -pitch / RAD])
+    .scale(radius)
+    .translate([width / 2, height / 2]);
+}
+
 function makeArc(a, b) {
   return Array.from({ length: 81 }, (_, i) => arcPoint(a, b, i / 80));
 }
@@ -85,6 +97,9 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
   let pointer = null;
   let frame = null;
   let destroyed = false;
+  let showLand = false;
+  let landPath = null;
+  let landView = "";
   const previousTouchAction = canvas.style.touchAction;
   canvas.style.touchAction = "none";
 
@@ -136,6 +151,16 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
 
   function drawGrid() {
     for (const line of GRID) trace(line.map(point => screen(point)), "rgba(132, 197, 232, 0.18)", 0.7);
+  }
+
+  function drawLand() {
+    const view = `${yaw},${pitch},${radius},${width},${height}`;
+    if (view !== landView) {
+      landPath = new win.Path2D(geoPath(landProjection(yaw, pitch, radius, width, height))(LAND));
+      landView = view;
+    }
+    ctx.fillStyle = "#47766c";
+    ctx.fill(landPath);
   }
 
   function drawArc(arc, color, altitude = 0) {
@@ -199,6 +224,7 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
       ctx.strokeStyle = "rgba(120, 206, 247, 0.7)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
+      if (showLand) drawLand();
       drawGrid();
       for (const route of routes) drawArc(route, "rgba(102, 210, 240, 0.42)");
       for (const flight of flights) {
@@ -325,6 +351,10 @@ export function createGlobe(canvas, tooltip, onSelect = () => {}) {
   frame = win.requestAnimationFrame(draw);
 
   return {
+    setShowLand(visible) {
+      if (destroyed) return;
+      showLand = visible;
+    },
     setGraph(rawNodes, links) {
       if (destroyed) return;
       nodes = new Map();

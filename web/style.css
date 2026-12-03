@@ -13,8 +13,9 @@ h1 { margin: 0; font-size: 27px; letter-spacing: -.04em; }
 h1 span { color: #8ca7b8; font-weight: 400; }
 .connection { color: #9dc8ca; font-size: 13px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; }
+.globe-column { display: flex; flex-direction: column; }
 .viewport, aside { border: 1px solid #254052; border-radius: 16px; background: #0c1d2c; }
-.viewport { position: relative; overflow: hidden; min-height: 620px; background: radial-gradient(ellipse at center, #15364a, #091824 75%); }
+.viewport { position: relative; flex: 1 0 auto; overflow: hidden; min-height: 620px; background: radial-gradient(ellipse at center, #15364a, #091824 75%); }
 canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; touch-action: none; cursor: grab; }
 canvas:active { cursor: grabbing; }
 .globe-hint { position: absolute; bottom: 20px; left: 20px; color: #9ab5c2; font-size: 12px; pointer-events: none; }
@@ -29,6 +30,8 @@ h2 { font-size: 18px; margin: 0; }
 #day, #months { font-size: 12px; color: #6cdbd7; text-align: right; }
 .description, .note { color: #91aab8; font-size: 13px; line-height: 1.6; }
 .description { margin: 14px 0 24px; }
+.land-toggle { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 16px 0 0; color: #a4bbc5; font-size: 12px; font-weight: 400; cursor: pointer; }
+.land-toggle input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #69d7ce; }
 fieldset { border: 0; margin: 0; padding: 0; }
 fieldset:disabled { opacity: .5; }
 button, input { font: inherit; border-radius: 7px; }
