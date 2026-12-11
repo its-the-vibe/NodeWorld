@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/anthdm/hollywood v1.0.5
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	gopkg.in/yaml.v3 v3.0.1
 )
 
